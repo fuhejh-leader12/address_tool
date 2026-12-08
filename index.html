@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>地址通</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Roboto+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#fbf7f1; --card:#fff; --ink:#3b3530; --muted:#8a7f75; --line:#eee4d8;
+    --accent:#2f7d5b; --accent-soft:#e2f1e9;
+    --red:#c8553d; --red-soft:#fbe6e0;
+    --amber:#c98a1b; --amber-soft:#fdf0d5;
+    --blue:#4f7cac; --blue-soft:#e3ecf6;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC",system-ui,sans-serif;line-height:1.6}
+  .wrap{max-width:900px;margin:0 auto;padding:24px 18px 48px}
+  header{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+  .logo{width:48px;height:48px;border-radius:14px;background:var(--accent);display:grid;place-items:center;color:#fff;font-size:24px;flex:none}
+  h1{margin:0;font-size:1.5rem}
+  .sub{margin:0;color:var(--muted);font-size:.92rem}
+  .tabs{display:flex;gap:6px;margin-bottom:12px}
+  .tab{font:inherit;border:none;background:transparent;padding:8px 16px;border-radius:10px;cursor:pointer;color:var(--muted);font-weight:500}
+  .tab.on{background:#fff;color:var(--accent);box-shadow:0 1px 4px rgba(0,0,0,.07)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 2px 6px rgba(80,60,40,.04)}
+  .searchbox{display:flex;gap:8px}
+  .searchbox input{flex:1;font:inherit;font-size:1.1rem;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:#fffdfa;color:var(--ink);min-width:0}
+  .searchbox input:focus{outline:none;border-color:var(--accent)}
+  button.btn,a.btn{display:inline-block;font:inherit;font-size:.88rem;border:none;border-radius:10px;padding:6px 12px;cursor:pointer;background:var(--accent-soft);color:var(--accent);font-weight:500;white-space:nowrap}
+  button.btn:hover,a.btn:hover{filter:brightness(.96)}
+  button.btn.solid{background:var(--accent);color:#fff}
+  .hint{font-size:.84rem;color:var(--muted);margin-top:8px}
+  .recent{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+  .chip{font:inherit;font-size:.82rem;border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 12px;cursor:pointer;color:var(--ink);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .chip:hover{border-color:var(--accent);color:var(--accent)}
+  .result{margin-top:16px}
+  .zipbox{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+  .zip{font-family:"Roboto Mono",monospace;font-size:2.6rem;font-weight:700;letter-spacing:.08em;color:var(--accent);line-height:1}
+  .zip small{font-size:1.1rem;color:var(--muted);letter-spacing:0;margin-left:2px}
+  .addr{font-size:1.05rem;margin-top:4px}
+  .btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .why{margin-top:12px;font-size:.88rem;color:var(--muted)}
+  .badge{display:inline-block;background:var(--blue-soft);color:var(--blue);border-radius:8px;padding:1px 8px;font-size:.82rem;margin-left:4px}
+  .note{border-radius:12px;padding:10px 14px;font-size:.9rem;margin-top:12px}
+  .note.amber{background:var(--amber-soft)} .note.red{background:var(--red-soft)} .note.blue{background:var(--blue-soft)}
+  .others{margin-top:10px;font-size:.88rem}
+  .others li{margin:2px 0}
+  .cands{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .cand{font:inherit;text-align:left;border:1px solid var(--line);background:#fff;border-radius:12px;padding:8px 12px;cursor:pointer}
+  .cand:hover{border-color:var(--accent)}
+  .cand b{font-family:"Roboto Mono",monospace;color:var(--accent);margin-left:6px}
+  details.table{margin-top:16px}
+  details.table summary{cursor:pointer;font-weight:500;color:var(--accent)}
+  .filter{margin:10px 0;font:inherit;font-size:.9rem;padding:6px 10px;border:1px solid var(--line);border-radius:8px;width:100%;max-width:320px}
+  table{border-collapse:collapse;width:100%;font-size:.88rem}
+  th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{color:var(--muted);font-weight:500;position:sticky;top:0;background:#fff}
+  td.z{font-family:"Roboto Mono",monospace;font-weight:500;white-space:nowrap}
+  tr.hit td{background:var(--accent-soft)}
+  .tblwrap{max-height:380px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+  textarea{width:100%;height:200px;border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;font-size:.95rem;resize:vertical;background:#fffdfa;color:var(--ink)}
+  textarea:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+  .st-ok{color:var(--accent)} .st-warn{color:var(--amber)} .st-bad{color:var(--red)}
+  .loading{text-align:center;color:var(--muted);padding:30px 0}
+  footer{margin-top:24px;font-size:.8rem;color:var(--muted);text-align:center}
+  footer a{color:var(--muted)}
+  .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 20px;border-radius:999px;opacity:0;transition:.25s;pointer-events:none;font-size:.92rem;z-index:9}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  [hidden]{display:none!important}
+  .filters{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+  .fchip{font:inherit;font-size:.82rem;border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 12px;cursor:pointer;color:var(--muted)}
+  .fchip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  select.fsel{font:inherit;font-size:.82rem;border:1px solid var(--line);border-radius:999px;padding:3px 10px;background:#fff;color:var(--ink)}
+  .slist{margin-top:14px;display:flex;flex-direction:column;gap:10px}
+  .scard{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:1fr auto;gap:4px 16px;align-items:start}
+  .scard .nm{font-weight:700;font-size:1.05rem}
+  .scard .tg{font-size:.75rem;border-radius:6px;padding:1px 7px;margin-left:6px;font-weight:500;vertical-align:2px}
+  .tg.e{background:#fdeee0;color:#c0732a} .tg.j{background:var(--blue-soft);color:var(--blue)} .tg.h{background:#efe6f7;color:#8a5cb5} .tg.s{background:#e3f3f1;color:#3a8f86} .tg.p{background:#f2ede6;color:var(--muted)}
+  .scard .ad{font-size:.92rem}
+  .scard .meta{font-size:.8rem;color:var(--muted)}
+  .scard .zz{font-family:"Roboto Mono",monospace;font-size:1.6rem;font-weight:700;color:var(--accent);text-align:right;line-height:1.1}
+  .scard .zz.warn{color:var(--amber);font-size:1.3rem}
+  .scard .btnrow{grid-column:1/-1;margin-top:6px}
+  @media (max-width:600px){.scard{grid-template-columns:1fr}.scard .zz{text-align:left}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">📮</div>
+    <div>
+      <h1>地址通</h1>
+      <p class="sub">6 碼郵遞區號、全台學校地址與學校首頁，寄信、找學校一次搞定</p>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab on" data-tab="single">🔍 單筆查詢</button>
+    <button class="tab" data-tab="school">🏫 學校查詢</button>
+    <button class="tab" data-tab="batch">📋 批次查詢</button>
+  </div>
+
+  <div id="loading" class="card loading">📦 正在載入郵遞區號資料⋯⋯</div>
+
+  <!-- 單筆 -->
+  <section id="pSingle" hidden>
+    <div class="card">
+      <div class="searchbox">
+        <input id="q" placeholder="例如：新北市永和區福和路100號" autocomplete="off">
+        <button class="btn" id="btnPaste">貼上</button>
+      </div>
+      <div class="hint">可以直接貼公文上的地址；舊地址（臺北縣永和市）、全形數字、「1段」「之1」也看得懂。</div>
+      <div class="recent" id="recent"></div>
+    </div>
+    <div class="card result" id="result" hidden></div>
+  </section>
+
+  <!-- 學校 -->
+  <section id="pSchool" hidden>
+    <div class="card">
+      <div class="searchbox">
+        <input id="sq" placeholder="輸入學校名稱，例如：福和國中、永平高中" autocomplete="off">
+      </div>
+      <div class="filters">
+        <span class="hint" style="margin:0">縣市：</span>
+        <select class="fsel" id="fCity"><option value="">全部縣市</option></select>
+        <span class="hint" style="margin:0 0 0 10px">類別：</span>
+        <button class="fchip on" data-t="">全部</button>
+        <button class="fchip" data-t="國小">國小</button>
+        <button class="fchip" data-t="國中">國中</button>
+        <button class="fchip" data-t="高中">高中職</button>
+        <button class="fchip" data-t="特教">特教學校</button>
+      </div>
+      <div class="hint">全台國小、國中、高中職、特教學校約 3,850 所（教育部 115 學年度學校名錄）。打部分名稱就可以，例如「福和」。<br>每所學校都可以一鍵複製郵遞區號、信封格式、公文全名，點電話可以直接撥號，點「🌐 學校首頁」可以開啟學校網站。</div>
+    </div>
+    <div class="slist" id="sList"></div>
+  </section>
+
+  <!-- 批次 -->
+  <section id="pBatch" hidden>
+    <div class="card">
+      <b>一行一個地址</b>
+      <div class="hint" style="margin:2px 0 8px">可以貼地址，也可以直接貼學校名稱（例如公文的受文者：新北市立福和國民中學）</div>
+      <textarea id="bq" placeholder="新北市永和區福和路100號&#10;臺北市中正區重慶南路一段122號&#10;⋯⋯"></textarea>
+      <div class="btnrow">
+        <button class="btn" id="bCopy1">📋 複製「郵遞區號＋地址」</button>
+        <button class="btn" id="bCopy2">📊 複製成 Excel 兩欄</button>
+        <button class="btn" id="bCopy3">只複製郵遞區號</button>
+        <span class="hint" id="bSum" style="margin:4px 0 0 auto"></span>
+      </div>
+    </div>
+    <div class="card result" id="bResult" hidden>
+      <div class="tblwrap" style="max-height:none;border:none">
+        <table><thead><tr><th style="width:90px">郵遞區號</th><th>地址</th><th style="width:34%">說明</th></tr></thead><tbody id="bBody"></tbody></table>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    資料來源：中華郵政 3+3 郵遞區號資料（2026 年 7 月版）、教育部統計處 115 學年度學校名錄。如遇新路名或結果有疑問，請以
+    <a href="https://www.post.gov.tw/post/internet/Postal/index.jsp?ID=208" target="_blank" rel="noopener">中華郵政郵遞區號查詢</a> 為準。
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== 3+3 郵遞區號比對核心 =====
+const CN = {'零':0,'〇':0,'一':1,'二':2,'兩':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9};
+function cn2num(s){
+  if (/^\d+$/.test(s)) return +s;
+  if (!/[十百千]/.test(s)) return +[...s].map(ch => CN[ch] ?? '').join('');
+  let total = 0, cur = 0;
+  for (const ch of s){
+    if (ch in CN) cur = CN[ch];
+    else if (ch === '十'){ total += (cur || 1) * 10; cur = 0; }
+    else if (ch === '百'){ total += (cur || 1) * 100; cur = 0; }
+    else if (ch === '千'){ total += (cur || 1) * 1000; cur = 0; }
+  }
+  return total + cur;
+}
+function num2cn(n){
+  const d = '零一二三四五六七八九';
+  if (n < 10) return d[n];
+  if (n < 20) return '十' + (n % 10 ? d[n % 10] : '');
+  if (n < 100) return d[Math.floor(n/10)] + '十' + (n % 10 ? d[n % 10] : '');
+  return String(n);
+}
+
+// ---------- parse a scope rule like "雙262號至376號" ----------
+function parseScope(s){
+  const r = {raw:s, lane:null, alley:null, parity:0, all:false, lo:null, hi:null, exact:null,
+             attach:null, fLo:null, fHi:null, ok:true};
+  let t = s;
+  const num = '(\\d+)(?:之(\\d+))?';
+  let m;
+  const pos = (a, b) => [+a, b ? +b : 0, !!b];
+  if ((m = t.match(new RegExp('^' + num + '巷(?!至|以上|以下|及)')))){ r.lane = pos(m[1], m[2]); t = t.slice(m[0].length); }
+  if ((m = t.match(new RegExp('^' + num + '弄(?!至|以上|以下|及)')))){ r.alley = pos(m[1], m[2]); t = t.slice(m[0].length); }
+  if ((m = t.match(/^[單雙連]/))){ r.parity = m[0] === '單' ? 1 : m[0] === '雙' ? 2 : 0; t = t.slice(1); }
+  if (t.startsWith('全')){ r.all = true; t = t.slice(1); }
+  else if ((m = t.match(/^(\d+)附號/))){ r.exact = pos(m[1]); r.attach = 'only'; t = t.slice(m[0].length); }
+  else if ((m = t.match(new RegExp('^' + num + '(號|巷|弄)')))){
+    const first = pos(m[1], m[2]), unit = m[3]; t = t.slice(m[0].length);
+    if (t.startsWith('含附號')){ r.attach = 'incl'; t = t.slice(3); }
+    if (t.startsWith('及以上附號')){ r.exact = first; r.attach = 'subGte'; t = t.slice(5); }
+    else if ((m = t.match(new RegExp('^至' + num + '(號|巷|弄)')))){ r.lo = first; r.hi = pos(m[1], m[2]); t = t.slice(m[0].length); }
+    else if ((m = t.match(/^至之(\d+)號/))){ r.lo = first; r.hi = [first[0], +m[1], true]; t = t.slice(m[0].length); }
+    else if (t.startsWith('以上')){ r.lo = first; t = t.slice(2); }
+    else if (t.startsWith('以下')){ r.hi = first; t = t.slice(2); }
+    else { r.exact = first; r.exactUnit = unit; }
+  } else if (t.length && !/^(地下)?\d+樓/.test(t)) r.ok = false;
+  if (t.startsWith('含附號')){ r.attach = 'incl'; t = t.slice(3); }
+  if ((m = t.match(/^(地下)?(\d+)樓/))){
+    const f = m[1] ? -m[2] : +m[2]; t = t.slice(m[0].length);
+    if (t.startsWith('以上')){ r.fLo = f; t = t.slice(2); }
+    else if (t.startsWith('以下')){ r.fHi = f; t = t.slice(2); }
+    else if ((m = t.match(/^至(地下)?(\d+)樓/))){ r.fLo = f; r.fHi = m[1] ? -m[2] : +m[2]; t = t.slice(m[0].length); }
+    else { r.fLo = f; r.fHi = f; }
+  }
+  if (t.startsWith('含附號')){ r.attach = 'incl'; t = t.slice(3); }
+  if (t.length) r.ok = false;
+  return r;
+}
+
+const cmp = (a, b) => a[0] - b[0] || a[1] - b[1];
+const eqPos = (a, b) => a && b && a[0] === b[0] && a[1] === b[1];
+
+// ---------- does an address match a rule? returns null | {floorUnknown:bool} ----------
+function matchRule(r, a){
+  if (!r.ok) return null;
+  let p; // position tuple to test
+  if (r.lane){
+    if (!a.lane || !eqPos(r.lane, a.lane)) return null;
+    if (r.alley){
+      if (!a.alley || !eqPos(r.alley, a.alley)) return null;
+      p = a.num;
+    } else p = a.alley || a.num;
+  } else if (r.alley){
+    if (a.lane || !a.alley || !eqPos(r.alley, a.alley)) return null;
+    p = a.num;
+  } else {
+    p = a.lane || a.alley || a.num;
+  }
+  let pType = p === a.lane ? '巷' : p === a.alley ? '弄' : '號';
+  if (r.exact && r.exactUnit && r.exactUnit !== pType) return null;
+  if (!r.all){
+    if (!p) return null;
+    if (r.parity === 1 && p[0] % 2 !== 1) return null;
+    if (r.parity === 2 && p[0] % 2 !== 0) return null;
+    if (r.exact){
+      if (p[0] !== r.exact[0]) return null;
+      if (r.attach === 'only'){ if (!p[1]) return null; }
+      else if (r.attach === 'subGte'){ if (p[1] < r.exact[1]) return null; }
+      else if (r.attach !== 'incl' && p[1] !== r.exact[1]) return null;
+    } else {
+      if (r.lo && cmp(p, r.lo) < 0) return null;
+      if (r.hi){
+        if (r.hi[2]){ if (cmp(p, r.hi) > 0) return null; }
+        else if (p[0] > r.hi[0]) return null;
+      }
+    }
+  } else if (r.parity && p){
+    if (r.parity === 1 && p[0] % 2 !== 1) return null;
+    if (r.parity === 2 && p[0] % 2 !== 0) return null;
+  } else if (r.parity && !p) return null;
+  let floorUnknown = false;
+  if (r.fLo !== null || r.fHi !== null){
+    if (a.floor === null || a.floor === undefined) floorUnknown = true;
+    else {
+      if (r.fLo !== null && a.floor < r.fLo) return null;
+      if (r.fHi !== null && a.floor > r.fHi) return null;
+    }
+  }
+  return {floorUnknown};
+}
+
+function specificity(r){
+  const depth = (r.lane ? 2 : 0) + (r.alley ? 1 : 0);
+  let width;
+  if (r.all) width = 100000;
+  else if (r.exact) width = 0;
+  else if (r.lo && r.hi) width = (r.hi[0] - r.lo[0]) + (r.hi[1] - r.lo[1]) / 1000;
+  else if (r.lo) width = 20000 - r.lo[0];
+  else if (r.hi) width = 10000 + r.hi[0];
+  else width = 100000;
+  const floor = (r.fLo !== null || r.fHi !== null) ? 1 : 0;
+  return [depth, floor, -width];
+}
+function cmpSpec(x, y){ for (let i = 0; i < 3; i++){ if (x[i] !== y[i]) return y[i] - x[i]; } return 0; }
+
+// ---------- address parsing ----------
+const OLD_CITY = {'臺北縣':'新北市','桃園縣':'桃園市','臺中縣':'臺中市','臺南縣':'臺南市','高雄縣':'高雄市'};
+function normAddr(s){
+  s = s.replace(/[０-９Ａ-Ｚａ-ｚ]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
+       .replace(/[－—–]/g, '-').replace(/[\s　,，、]/g, '').replace(/台/g, '臺')
+       .replace(/^\d{3,6}/, '').replace(/^[(（]?\d{3,6}[)）]/, '');
+  // chinese numerals before 巷弄號樓 -> digits
+  s = s.replace(/([零〇一二兩三四五六七八九十百千]+)(?=(?:之[\d零一二三四五六七八九十]+)?(?:[巷弄樓衖]|號(?![路街])))/g, (m, c) => String(cn2num(c)));
+  // "春亭2街" -> "春亭二街" (road names use chinese numerals)
+  s = s.replace(/([\u4e00-\u9fff])(\d{1,2})(?=[街路])/g, (m, a, n) => a + num2cn(+n));
+  s = s.replace(/褔/g, '福').replace(/塩/g, '鹽');
+  s = s.replace(/之([零一二三四五六七八九十]+)/g, (m, c) => '之' + cn2num(c));
+  // digits before 段 -> chinese
+  s = s.replace(/(\d+)段/g, (m, n) => num2cn(+n) + '段');
+  s = s.replace(/衖/g, '弄');
+  return s;
+}
+
+function makeIndex(DATA){
+  const dists = []; // {city, dist, base}
+  for (const city in DATA) for (const dist in DATA[city]){
+    dists.push({city, dist, base: dist.replace(/[區鄉鎮市]$/, '')});
+  }
+  return {DATA, dists, cities: Object.keys(DATA)};
+}
+
+function parseAddress(raw, IDX){
+  const res = {raw, input: normAddr(raw), city:null, dist:null, road:null, sec:'', lane:null, alley:null, num:null, floor:null, problems:[], candidates:[]};
+  let s = res.input;
+  if (!s) return res;
+  // city
+  let city = null;
+  for (const [o, n] of Object.entries(OLD_CITY)) if (s.startsWith(o)){ city = n; s = s.slice(o.length); break; }
+  if (!city){
+    for (const c of IDX.cities){
+      const short = c.slice(0, 2);
+      if (s.startsWith(c)){ city = c; s = s.slice(c.length); break; }
+      if (s.startsWith(short) && !IDX.dists.some(d => s.startsWith(d.dist))){
+        // e.g. "臺北中正區" — only accept if a district of that city follows
+        const rest = s.slice(2);
+        if (IDX.dists.some(d => d.city === c && (rest.startsWith(d.dist) || rest.startsWith(d.base)))){ city = c; s = rest; break; }
+      }
+    }
+  }
+  // district
+  let cand = IDX.dists.filter(d => !city || d.city === city);
+  let hit = null;
+  const starts = cand.filter(d => s.startsWith(d.dist)).sort((a, b) => b.dist.length - a.dist.length);
+  if (starts.length){ hit = starts; s = s.slice(starts[0].dist.length); }
+  else {
+    // old-style 中和市 / 永和鎮 / or missing suffix
+    const st2 = cand.filter(d => d.base.length >= 2 && new RegExp('^' + d.base + '[市鎮鄉]').test(s)).sort((a, b) => b.base.length - a.base.length);
+    if (st2.length){ hit = st2; s = s.replace(new RegExp('^' + st2[0].base + '[市鎮鄉]'), ''); }
+  }
+  if (!hit){
+    res.city = city;
+    // try to find the road across districts
+    const found = [];
+    for (const d of cand){ const rd = findRoad(s, IDX.DATA[d.city][d.dist]); if (rd && rd.at <= 6) found.push({d, rd}); }
+    const maxLen = Math.max(0, ...found.map(f => f.rd.road.length));
+    const best = found.filter(f => f.rd.road.length === maxLen);
+    if (best.length === 1){ hit = [best[0].d]; }
+    else {
+      res.problems.push(best.length ? '需要選行政區' : (city ? '找不到行政區' : '找不到縣市和行政區'));
+      res.candidates = best.map(f => f.d.city + f.d.dist);
+      return res;
+    }
+  }
+  if (!city && hit.length > 1){
+    // same district name in several cities: try to decide by road
+    const byRoad = hit.filter(d => findRoad(s, IDX.DATA[d.city][d.dist]));
+    if (byRoad.length === 1) hit = byRoad;
+    else { res.candidates = (byRoad.length ? byRoad : hit).map(d => d.city + d.dist); res.dist = hit[0].dist; res.problems.push('同名行政區'); return res; }
+  }
+  res.city = hit[0].city; res.dist = hit[0].dist; res.tail = s;
+  const roads = IDX.DATA[res.city][res.dist];
+  // strip 村/里 + 鄰
+  const rd = findRoad(s, roads);
+  if (!rd){
+    res.problems.push('找不到路名'); res.rest = s;
+    const other = IDX.dists.filter(d => d.city === res.city && d.dist !== res.dist && findRoad(s, IDX.DATA[d.city][d.dist]) && findRoad(s, IDX.DATA[d.city][d.dist]).at <= 6);
+    res.candidates = other.map(d => d.city + d.dist);
+    return res;
+  }
+  res.road = rd.road; s = s.slice(rd.at + rd.road.length);
+  let m;
+  if ((m = s.match(/^([一二三四五六七八九十]+)段/))){ res.sec = m[0]; s = s.slice(m[0].length); }
+  const P = (a, b) => [+a, b ? +b : 0, !!b];
+  if ((m = s.match(/(\d+)(?:之(\d+)|-(\d+))?巷/))) res.lane = P(m[1], m[2] || m[3]);
+  if ((m = s.match(/(\d+)(?:之(\d+)|-(\d+))?弄/))) res.alley = P(m[1], m[2] || m[3]);
+  if ((m = s.match(/(\d+)(?:之(\d+)|-(\d+))?號(?:之(\d+))?/))) res.num = P(m[1], m[2] || m[3] || m[4]);
+  else if ((m = s.match(/(?:弄|巷|^)(\d+)(?:之(\d+)|-(\d+))?(?!\d)(?!巷|弄|樓)/)) && !/樓$/.test(s.slice(0, m.index + m[0].length + 1))) {
+    // number written without 號
+    if (m[1]) res.num = P(m[1], m[2] || m[3]);
+  }
+  if ((m = s.match(/(?:地下|B)(\d+)(?:樓|F)?/i))) res.floor = -m[1];
+  else if ((m = s.match(/號(?:之\d+)?(\d+)(?:樓|F)/i) || s.match(/(\d+)(?:樓|F)/i))) res.floor = +m[1];
+  return res;
+}
+
+function findRoad(s, roads){
+  let best = null;
+  for (const road in roads){
+    const at = s.indexOf(/[台塩]/.test(road) ? road.replace(/台/g, '臺').replace(/塩/g, '鹽') : road);
+    if (at < 0) continue;
+    // prefer: longer name, then earlier position
+    if (!best || road.length > best.road.length || (road.length === best.road.length && at < best.at)) best = {road, at};
+  }
+  // 村里 names may contain a road-like string; if a longer match sits later, keep longest (already)
+  return best;
+}
+
+function lookup(a, IDX){
+  if (!a.road) return {matches:[], rules:[]};
+  const rows = IDX.DATA[a.city][a.dist][a.road];
+  let pool = rows.filter(x => x[0] === a.sec);
+  if (!pool.length) pool = rows; // section not in data / not given
+  const matches = [];
+  for (const row of pool){
+    const r = row._r || (row._r = parseScope(row[2]));
+    const m = matchRule(r, a);
+    if (m) matches.push({zip: row[1], sec: row[0], scope: row[2], bulk: row[3] || '', floorUnknown: m.floorUnknown, spec: specificity(r)});
+  }
+  matches.sort((x, y) => (x.floorUnknown - y.floorUnknown) || cmpSpec(x.spec, y.spec));
+  return {matches, rules: rows, secUsed: pool === rows ? null : a.sec, secs: [...new Set(rows.map(x => x[0]))]};
+}
+
+if (typeof module !== 'undefined') module.exports = {parseScope, matchRule, parseAddress, makeIndex, lookup, normAddr, cn2num};
+
+
+const $ = id => document.getElementById(id);
+let IDX = null;
+const CITY_ORDER = ['新北市','臺北市','基隆市','桃園市'];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 1700);
+}
+async function copyText(text){
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch(e){
+    const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch(e2){}
+    ta.remove(); return ok;
+  }
+}
+async function copy(text, msg){ toast((await copyText(text)) ? (msg || '已複製 ✨') : '複製失敗，請手動選取'); }
+
+// ===== schools =====
+let SCH = [];
+const CITY_PREFIX = /^(臺北市|新北市|桃園市|臺中市|臺南市|高雄市|基隆市|新竹市|嘉義市|新竹縣|苗栗縣|彰化縣|南投縣|雲林縣|嘉義縣|屏東縣|宜蘭縣|花蓮縣|臺東縣|澎湖縣|金門縣|連江縣)/;
+function schNorm(s){
+  return s.replace(/台/g, '臺').replace(/[\s　（）()]/g, '')
+    .replace(/女子高級中學|女子高中/g, '女中').replace(/高級工業職業學校/g, '高工').replace(/高級商業職業學校/g, '高商').replace(/高級農業職業學校/g, '高農').replace(/高級家事商業職業學校/g, '家商').replace(/高級工商職業學校/g, '工商')
+    .replace(/特殊教育學校/g, '特教學校').replace(/國民中小學/g, '國中小').replace(/國民中學/g, '國中').replace(/國民小學/g, '國小').replace(/高級中等學校/g, '高中').replace(/高級中學/g, '高中')
+    .replace(CITY_PREFIX, '').replace(/^(市立|縣立|國立|私立|財團法人|立)/, '').replace(/^(市立|縣立|私立)/, '');
+}
+function schDisplay(x){ return /^(市立|縣立)/.test(x.name) ? x.city + x.name.slice(1) : x.name; }
+const schCore = s => schNorm(s).replace(/(國中小|國小|國中|高中|中學|小學)$/, '');
+function schOfficial(x){
+  let n = schDisplay(x);
+  if (/^(市立|縣立)/.test(x.name)) n = n.replace(/國中小$/, '國民中小學').replace(/國中$/, '國民中學').replace(/國小$/, '國民小學');
+  return n;
+}
+function schSearch(q, city, typ){
+  const q2 = q.replace(/台/g, '臺').replace(/[\s　]/g, '');
+  const mc = q2.match(CITY_PREFIX);
+  if (mc && !city) city = mc[1];
+  const k = schNorm(q2), kc = schCore(q2);
+  if (!k) return [];
+  const pool = SCH.filter(x => (!city || x.city === city) && (!typ || x.typ.includes(typ)));
+  let res = [];
+  for (const x of pool){
+    const i = x.key.indexOf(k);
+    if (i >= 0) res.push({x, ex: x.key === k, score: (x.key === k ? 0 : i === 0 ? 1 : 2) * 100 + rankCity(x.city)});
+  }
+  if (!res.length && kc.length >= 2){
+    for (const x of pool){
+      const i = x.core.indexOf(kc);
+      if (i >= 0) res.push({x, ex: x.core === kc, score: (x.core === kc ? 0 : i === 0 ? 1 : 2) * 100 + rankCity(x.city)});
+    }
+  }
+  res.sort((a, b) => a.score - b.score);
+  const out = res.map(r => r.x);
+  out.exactCount = res.filter(r => r.ex).length;
+  return out;
+}
+const TAG = {'國小':'e','國中':'j','高中':'h','特教':'s'};
+function schCard(x){
+  const full = schOfficial(x);
+  const envelope = `${x.zip} ${x.addr}\n${full}`;
+  return `<div class="scard">
+    <div>
+      <div class="nm">${esc(schDisplay(x))}${x.typ.split('/').map(t => `<span class="tg ${TAG[t]}">${t === '高中' ? '高中職' : t === '特教' ? '特教學校' : t}</span>`).join('')}${x.priv ? '<span class="tg p">私立</span>' : ''}</div>
+      <div class="ad">${esc(x.addr)}</div>
+      <div class="meta">☎ ${x.tel ? `<a href="tel:${esc(x.tel.replace(/[^\d#]/g, ''))}" style="color:inherit">${esc(x.tel)}</a>` : '—'}　｜　公文全名：${esc(full)}</div>
+    </div>
+    <div class="zz ${x.z3 ? 'warn' : ''}">${x.z3 ? x.zip + '<div class="meta" style="font-family:inherit;font-weight:400">郵局查無完整門牌<br>只確定前 3 碼</div>' : x.zip}</div>
+    <div class="btnrow">
+      ${x.z3 ? '' : `<button class="btn solid" data-c="${x.zip}" data-m="已複製郵遞區號 ${x.zip}">📋 郵遞區號</button>`}
+      <button class="btn" data-c="${esc(x.zip + ' ' + x.addr)}">郵遞區號＋地址</button>
+      <button class="btn" data-c="${esc(envelope)}" data-m="已複製信封格式 ✉️">✉️ 信封格式</button>
+      <button class="btn" data-c="${esc(full)}" data-m="已複製學校全名">學校全名</button>
+      ${x.url ? `<a class="btn" style="text-decoration:none;background:var(--blue-soft);color:var(--blue)" href="${esc(/^https?:\/\//i.test(x.url) ? x.url : 'http://' + x.url)}" target="_blank" rel="noopener">🌐 學校首頁</a>` : '<span class="hint" style="margin:6px 0 0">（名錄沒有提供網址）</span>'}
+    </div>
+  </div>`;
+}
+let sCity = '', sTyp = '';
+function renderSchools(){
+  const q = $('sq').value.trim();
+  const box = $('sList');
+  if (!q){ box.innerHTML = ''; return; }
+  const list = schSearch(q, sCity, sTyp);
+  if (!list.length){ box.innerHTML = `<div class="card note red" style="margin:0">🤔 找不到「${esc(q)}」。${(sCity || sTyp) ? `目前只搜尋${sCity ? '「' + sCity + '」' : ''}${sTyp ? '「' + (sTyp === '高中' ? '高中職' : sTyp === '特教' ? '特教學校' : sTyp) + '」' : ''}，可以把篩選改回「全部」再找找看。` : '試試只打學校名稱的關鍵字，例如「福和」。'}</div>`; return; }
+  box.innerHTML = (list.length > 30 ? `<div class="hint">找到 ${list.length} 所，先顯示前 30 所，可以多打幾個字或選縣市縮小範圍</div>` : '') +
+    list.slice(0, 30).map(schCard).join('');
+}
+$('sList').addEventListener('click', e => {
+  const b = e.target.closest('[data-c]'); if (!b) return;
+  copy(b.dataset.c, b.dataset.m || '已複製 ✨');
+});
+let tSch;
+$('sq').addEventListener('input', () => { clearTimeout(tSch); tSch = setTimeout(renderSchools, 120); });
+$('fCity').addEventListener('change', () => { sCity = $('fCity').value; try { localStorage.setItem('zip33_city', sCity); } catch(e){} renderSchools(); });
+document.querySelectorAll('.fchip').forEach(c => c.onclick = () => {
+  document.querySelectorAll('.fchip').forEach(x => x.classList.toggle('on', x === c));
+  sTyp = c.dataset.t; renderSchools();
+});
+
+// --- full query: returns {status, zip, addr, a, L, note} ---
+function looksLikeSchool(s){ return /(國小|國中|高中|國民中學|國民小學|高級中學|中等學校|學校|中學|小學|高工|高商|高職|工商|家商|商工|高農|女中|工家)$/.test(s.replace(/[\s　]/g, '')); }
+function query(raw){
+  if (SCH.length && looksLikeSchool(raw.trim())){
+    const hits = schSearch(raw.trim(), '', '');
+    if (hits.length === 1 || hits.exactCount === 1){
+      const x = hits[0];
+      return {status: x.z3 ? 'need' : 'ok', zip: x.z3 ? null : x.zip, addr: x.addr, school: x,
+              note: x.z3 ? `郵局資料查無完整門牌，前 3 碼是 ${x.zip}` : '', why: '學校名錄：' + schDisplay(x)};
+    }
+    if (hits.length > 1) return {status: 'cands', note: '有好幾所同名學校', cands: hits.slice(0, 4).map(x => ({name: schDisplay(x) + '（' + x.city + '）', zip: x.z3 ? null : x.zip}))};
+  }
+  const a = parseAddress(raw, IDX);
+  const out = {a, L: null, zip: null, addr: '', status: 'bad', note: ''};
+  if (!a.input){ out.status = 'empty'; return out; }
+  if (!a.road){
+    if (a.candidates.length){
+      out.status = 'cands';
+      out.cands = a.candidates.map(cd => {
+        const q2 = query(cd + (a.tail !== undefined && a.dist ? a.tail : stripPrefix(a.input)));
+        return {name: cd, zip: q2.zip, status: q2.status};
+      }).sort((x, y) => (!!y.zip - !!x.zip) || (rankCity(x.name) - rankCity(y.name)));
+      out.note = a.problems[0] === '找不到路名' ? `「${a.dist}」找不到這條路，是不是在其他區？` : '好幾個地方都有這條路，請選擇行政區：';
+    } else out.note = a.problems.join('、') || '看不懂這個地址';
+    return out;
+  }
+  const L = lookup(a, IDX); out.L = L;
+  out.addr = a.city + a.dist + (a.tail || '');
+  const best = L.matches.filter(m => !m.floorUnknown);
+  if (!a.num && !a.lane && !a.alley){
+    const zips = [...new Set(L.rules.filter(r => !L.secUsed || r[0] === L.secUsed).map(r => r[1]))];
+    if (zips.length === 1){ out.zip = zips[0]; out.status = 'ok'; out.why = '這條路整條都是同一個郵遞區號'; }
+    else { out.status = 'need'; out.note = `這條路有 ${zips.length} 個不同的郵遞區號，請補上門牌號碼`; }
+    return out;
+  }
+  if (best.length){
+    out.zip = best[0].zip; out.status = 'ok'; out.best = best[0];
+    out.others = best.slice(1).filter(m => m.zip !== best[0].zip);
+    out.why = `${a.road}${best[0].sec}　${best[0].scope}`;
+    if (L.secs.length > 1 && !a.sec) out.note = '這條路有分段，地址沒寫段數，結果可能不準，請確認。';
+  } else if (L.matches.length){
+    out.status = 'need'; out.note = '這個地址依樓層有不同郵遞區號，請補上樓層（例如 5樓）';
+    out.others = L.matches;
+  } else {
+    out.status = 'nomatch'; out.note = '門牌不在中華郵政的投遞範圍內，可能是門牌寫錯或新門牌，請對照下方這條路的投遞範圍。';
+  }
+  return out;
+}
+function stripPrefix(s){ return s; }
+function rankCity(n){ const i = CITY_ORDER.findIndex(c => n.startsWith(c)); return i < 0 ? 99 : i; }
+
+// --- single ---
+function renderRules(o){
+  const a = o.a, L = o.L;
+  const hitSet = new Set(L.matches.map(m => m.sec + '|' + m.scope + '|' + m.zip));
+  const rows = L.rules.slice().sort((x, y) => (x[0] > y[0] ? 1 : x[0] < y[0] ? -1 : 0) || (x[1] > y[1] ? 1 : -1));
+  return `<details class="table" ${o.status !== 'ok' ? 'open' : ''}>
+    <summary>查看「${esc(a.road)}」的全部投遞範圍（${rows.length} 筆）</summary>
+    <input class="filter" placeholder="篩選：輸入段、巷、號或大樓名稱" oninput="filterRules(this)">
+    <div class="tblwrap"><table><thead><tr><th>郵遞區號</th><th>段</th><th>投遞範圍</th><th>大樓／機關</th></tr></thead><tbody>
+    ${rows.map(r => `<tr class="${hitSet.has(r[0] + '|' + r[2] + '|' + r[1]) ? 'hit' : ''}"><td class="z">${r[1]}</td><td>${esc(r[0])}</td><td>${esc(r[2])}</td><td>${esc(r[3] || '')}</td></tr>`).join('')}
+    </tbody></table></div></details>`;
+}
+function filterRules(inp){
+  const k = inp.value.trim();
+  inp.parentElement.querySelectorAll('tbody tr').forEach(tr => tr.hidden = k && !tr.textContent.includes(k));
+}
+
+function renderSingle(){
+  const raw = $('q').value;
+  const box = $('result');
+  if (!raw.trim()){ box.hidden = true; return; }
+  const o = query(raw);
+  box.hidden = false;
+  if (o.school){ box.innerHTML = '<div class="hint" style="margin:0 0 8px">看起來是學校名稱，以下是學校名錄的資料：</div>' + schCard(o.school); box.querySelectorAll('[data-c]').forEach(b => b.onclick = () => copy(b.dataset.c, b.dataset.m || '已複製 ✨')); return; }
+  let h = '';
+  if (o.status === 'ok'){
+    h += `<div class="zipbox"><div><div class="zip">${o.zip}<small>（${o.zip.slice(0,3)}-${o.zip.slice(3)}）</small></div>
+          <div class="addr">${esc(o.addr)}</div></div></div>
+          <div class="btnrow">
+            <button class="btn solid" onclick="copy('${o.zip}','已複製郵遞區號 ${o.zip}')">📋 複製郵遞區號</button>
+            <button class="btn" onclick="copy(this.dataset.t,'已複製，可以貼到信封或公文了 ✨')" data-t="${esc(o.zip + ' ' + o.addr)}">複製「郵遞區號＋地址」</button>
+          </div>
+          <div class="why">依據：${esc(o.why)}${o.best && o.best.bulk ? `<span class="badge">🏢 ${esc(o.best.bulk)} 專用</span>` : ''}</div>`;
+    if (o.others && o.others.length){
+      h += `<div class="others">其他也符合的規則：<ul>${o.others.slice(0,4).map(m => `<li><b>${m.zip}</b>　${esc(m.sec + m.scope)}${m.bulk ? `<span class="badge">${esc(m.bulk)}</span>` : ''}</li>`).join('')}</ul>
+            <span class="hint">有大樓或機關專用碼時，以專用碼為優先；若收件地不是那棟大樓，請改用一般的郵遞區號。</span></div>`;
+    }
+    if (o.note) h += `<div class="note amber">⚠️ ${esc(o.note)}</div>`;
+    saveRecent(raw.trim());
+  } else if (o.status === 'cands'){
+    h += `<div class="note blue">🧭 ${esc(o.note)}</div><div class="cands">${o.cands.map(c =>
+      `<button class="cand" onclick="pickCand('${esc(c.name)}')">${esc(c.name)}${c.zip ? `<b>${c.zip}</b>` : ''}</button>`).join('')}</div>`;
+  } else if (o.status === 'need'){
+    h += `<div class="note amber">✏️ ${esc(o.note)}</div>`;
+    if (o.others && o.others.length) h += `<div class="others"><ul>${o.others.map(m => `<li><b>${m.zip}</b>　${esc(m.sec + m.scope)}${m.bulk ? `<span class="badge">${esc(m.bulk)}</span>` : ''}</li>`).join('')}</ul></div>`;
+  } else {
+    h += `<div class="note red">🤔 ${esc(o.note)}</div>`;
+    if (!o.L) h += `<div class="hint">小提醒：地址裡至少要有「行政區＋路名」，例如「永和區福和路」。</div>`;
+  }
+  if (o.L) h += renderRules(o);
+  box.innerHTML = h;
+}
+function pickCand(name){
+  const a = parseAddress($('q').value, IDX);
+  // replace whatever came before the road with the chosen city+district
+  let s = a.input;
+  const m = name.match(/^(.{3})(.+)$/);
+  const dist = m[2];
+  const roads = IDX.DATA[m[1]][dist];
+  let at = -1, best = '';
+  for (const r in roads){ const i = s.indexOf(r); if (i >= 0 && r.length > best.length){ best = r; at = i; } }
+  $('q').value = name + (at >= 0 ? s.slice(at) : s);
+  renderSingle();
+}
+
+let recent = [];
+try { recent = JSON.parse(localStorage.getItem('zip33_recent')) || []; } catch(e){}
+function saveRecent(q){
+  clearTimeout(saveRecent._t);
+  saveRecent._t = setTimeout(() => {
+    recent = [q, ...recent.filter(x => x !== q)].slice(0, 8);
+    try { localStorage.setItem('zip33_recent', JSON.stringify(recent)); } catch(e){}
+    drawRecent();
+  }, 1500);
+}
+function drawRecent(){
+  $('recent').innerHTML = recent.length ? '<span class="hint" style="margin:0">最近查過：</span>' +
+    recent.map((r, i) => `<button class="chip" data-i="${i}" title="${esc(r)}">${esc(r)}</button>`).join('') : '';
+  $('recent').querySelectorAll('.chip').forEach(c => c.onclick = () => { $('q').value = recent[+c.dataset.i]; renderSingle(); });
+}
+
+// --- batch ---
+let batchRows = [];
+function renderBatch(){
+  const lines = $('bq').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  batchRows = lines.map(l => ({raw: l, o: query(l)}));
+  $('bResult').hidden = !lines.length;
+  let ok = 0;
+  $('bBody').innerHTML = batchRows.map(({raw, o}) => {
+    let st, cls;
+    if (o.status === 'ok'){ ok++; cls = 'st-ok'; st = '✅ ' + (o.school ? '🏫 ' + schOfficial(o.school) : o.best && o.best.bulk ? `${o.best.bulk} 專用` : '完成') + (o.note ? '（段數未寫，請確認）' : ''); }
+    else if (o.status === 'cands'){ cls = 'st-warn'; st = (o.note === '有好幾所同名學校' ? '⚠️ 有同名學校，請加上縣市：' : '⚠️ 請寫行政區：') + o.cands.filter(c => c.zip).slice(0,3).map(c => c.name + ' ' + c.zip).join('、'); }
+    else if (o.status === 'need'){ cls = 'st-warn'; st = '⚠️ ' + o.note; }
+    else { cls = 'st-bad'; st = '❌ ' + o.note; }
+    return `<tr><td class="z">${o.zip || '—'}</td><td>${esc(o.status === 'ok' ? o.addr : raw)}</td><td class="${cls}">${esc(st)}</td></tr>`;
+  }).join('');
+  $('bSum').textContent = lines.length ? `共 ${lines.length} 筆，${ok} 筆查到${lines.length - ok ? `，${lines.length - ok} 筆需要確認` : ' 🎉'}` : '';
+}
+const bLine = r => r.o.status === 'ok' ? r.o.zip + ' ' + r.o.addr : '（待確認）' + r.raw;
+$('bCopy1').onclick = () => batchRows.length ? copy(batchRows.map(bLine).join('\n'), `已複製 ${batchRows.length} 筆 ✨`) : toast('請先貼上地址');
+$('bCopy2').onclick = () => batchRows.length ? copy(batchRows.map(r => (r.o.zip || '') + '\t' + (r.o.status === 'ok' ? r.o.addr : r.raw)).join('\n'), '已複製，貼到 Excel 會自動分成兩欄 📊') : toast('請先貼上地址');
+$('bCopy3').onclick = () => batchRows.length ? copy(batchRows.map(r => r.o.zip || '').join('\n'), '已複製郵遞區號，可以貼到 Excel 同一欄') : toast('請先貼上地址');
+
+// --- wiring ---
+let tSingle, tBatch;
+$('q').addEventListener('input', () => { clearTimeout(tSingle); tSingle = setTimeout(renderSingle, 120); });
+$('bq').addEventListener('input', () => { clearTimeout(tBatch); tBatch = setTimeout(renderBatch, 250); });
+$('btnPaste').onclick = async () => {
+  try { $('q').value = await navigator.clipboard.readText(); renderSingle(); }
+  catch(e){ $('q').focus(); toast('請按 Ctrl+V 貼上'); }
+};
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
+  if (!IDX) return;
+  $('pSingle').hidden = t.dataset.tab !== 'single';
+  $('pSchool').hidden = t.dataset.tab !== 'school';
+  $('pBatch').hidden = t.dataset.tab !== 'batch';
+  if (t.dataset.tab === 'school') $('sq').focus();
+});
+
+Promise.all([fetch('data.json').then(r => r.json()), fetch('schools.json').then(r => r.json())]).then(([D, S]) => {
+  IDX = makeIndex(D);
+  SCH = S.map(r => ({name: r[0], priv: r[1], city: r[2], addr: r[3], zip: r[4], z3: r[5], tel: r[6], typ: r[7], code: r[8], url: r[9]}));
+  SCH.forEach(x => { x.key = schNorm(x.name); x.core = schCore(x.name); });
+  const cities = [...new Set(SCH.map(x => x.city))].sort((a, b) => rankCity(a) - rankCity(b) || a.localeCompare(b, 'zh-Hant'));
+  $('fCity').innerHTML += cities.map(c => `<option>${c}</option>`).join('');
+  try { const c = localStorage.getItem('zip33_city'); if (c && cities.includes(c)){ $('fCity').value = c; sCity = c; } } catch(e){}
+  $('loading').hidden = true;
+  const tab = document.querySelector('.tab.on').dataset.tab;
+  $('pSingle').hidden = tab !== 'single'; $('pSchool').hidden = tab !== 'school'; $('pBatch').hidden = tab !== 'batch';
+  drawRecent();
+  $('q').focus();
+  if ($('q').value) renderSingle();
+}).catch(() => { $('loading').textContent = '😢 資料載入失敗，請重新整理頁面'; });
+</script>
+</body>
+</html>
