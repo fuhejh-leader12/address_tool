@@ -100,6 +100,7 @@
     <button class="tab on" data-tab="single">🔍 單筆查詢</button>
     <button class="tab" data-tab="school">🏫 學校查詢</button>
     <button class="tab" data-tab="batch">📋 批次查詢</button>
+    <button class="tab" data-tab="zone">🏘️ 學區查詢</button>
   </div>
 
   <div id="loading" class="card loading">📦 正在載入郵遞區號資料⋯⋯</div>
@@ -138,6 +139,26 @@
     <div class="slist" id="sList"></div>
   </section>
 
+  <!-- 學區 -->
+  <section id="pZone" hidden>
+    <div class="card">
+      <div class="searchbox">
+        <input id="zq" placeholder="輸入永和、中和的地址，例如：永和區永利路71號" autocomplete="off">
+      </div>
+      <div class="hint">查地址屬於哪個里、鄰，以及福和國中學區表的學區。也可以直接輸入里別，例如「秀景里5鄰」。<br>範圍：永和區、中和區　｜　依據：福和國中 114 學年度學區一覽表、新北市門牌資料（2026 年 12 月）</div>
+    </div>
+    <div class="card result" id="zResult" hidden></div>
+    <div class="card" style="margin-top:16px;font-size:.85rem;color:var(--muted)">
+      <b style="color:var(--ink)">📌 提醒</b>
+      <ul style="margin:6px 0 0;padding-left:20px">
+        <li>學區以<b>戶籍</b>為準：學生的父母之一或任一直系尊親屬，須與學生在同一戶籍。</li>
+        <li>永和、福和國中學區依<b>身分證字號尾數</b>劃分：單號→永和國中；雙號或 0→福和國中。兄姊在學者，隨年紀最接近的兄姊就讀同校。</li>
+        <li>秀成里、安和里在永和區、中和區都有，請確認是哪一區。</li>
+        <li>本工具僅供行政人員參考，正式學區以教育局公告及戶政資料為準。</li>
+      </ul>
+    </div>
+  </section>
+
   <!-- 批次 -->
   <section id="pBatch" hidden>
     <div class="card">
@@ -159,7 +180,7 @@
   </section>
 
   <footer>
-    資料來源：中華郵政 3+3 郵遞區號資料（2026 年 7 月版）、教育部統計處 115 學年度學校名錄。如遇新路名或結果有疑問，請以
+    資料來源：中華郵政 3+3 郵遞區號資料（2026 年 7 月版）、教育部統計處 115 學年度學校名錄、新北市門牌位置數值資料。如遇新路名或結果有疑問，請以
     <a href="https://www.post.gov.tw/post/internet/Postal/index.jsp?ID=208" target="_blank" rel="noopener">中華郵政郵遞區號查詢</a> 為準。
   </footer>
 </div>
@@ -520,6 +541,190 @@ document.querySelectorAll('.fchip').forEach(c => c.onclick = () => {
   sTyp = c.dataset.t; renderSchools();
 });
 
+// ===== 學區查詢（永和、中和） =====
+let VIL = null, VIL_LOADING = null;
+function loadZone(){
+  if (VIL || VIL_LOADING) return VIL_LOADING;
+  $('zResult').hidden = false; $('zResult').innerHTML = '<div class="hint" style="margin:0">📦 載入門牌資料中⋯⋯</div>';
+  VIL_LOADING = fetch('village.json').then(r => r.json()).then(J => {
+    VIL = {v: J.v, d: {}};
+    for (const dist in J.d){
+      const m = VIL.d[dist] = {}; 
+      for (const k in J.d[dist]){
+        const list = J.d[dist][k].split(';').map(x => {
+          const [n, s] = x.split(':'); const [a, b] = n.split('-');
+          return {n: +a, s: b ? +b : 0, vs: s.split('/').map(y => { const [vi, nb] = y.split('.'); return [J.v[+vi], +nb]; })};
+        });
+        m[k] = list;
+      }
+      VIL.d[dist]._roads = [...new Set(Object.keys(m).map(k => k.split('|')[0]))].sort((a, b) => b.length - a.length);
+    }
+    $('zResult').hidden = true;
+    if ($('zq').value) renderZone();
+  }).catch(() => { $('zResult').innerHTML = '<div class="note red">😢 門牌資料載入失敗，請重新整理頁面</div>'; });
+  return VIL_LOADING;
+}
+const ZR = {
+  yhBasic: '網溪 光復 復興 上林 中興 勵行 桂林 永興 正興 竹林 福林 豫溪 大新 店街 光明 永福 永貞 福和 河濱 秀和 秀朗 秀成 秀林 秀得 民本 民樂 民族 民權 民生 民治 智光 潭墘 潭安 永安 得和 永元 河堤 頂溪 上溪 後溪 秀元 永樂 民富'.split(' '),
+  zhBasic: '橫路 內南 外南 壽南 福南 華新 華南 東南 忠孝 崇南 興南 頂南 正南 景南 景本 景平 景新 景福 吉興 秀峰 秀士 秀山 秀水 秀明 秀義 秀福 秀仁 秀景 秀成'.split(' '),
+  zgBasic: '安樂 宜安 安順 安和 中安 安平 泰安 瓦磘 福和 枋寮 福善 漳和 南山 景文 佳和 福美 福祥 廟美 連城 連和 中原 福真'.split(' '),
+  zhPlan: '秀山 秀水 秀明 秀義 秀福 秀仁 秀景 秀成'.split(' ')
+};
+const inRanges = (n, rs) => rs.some(([a, b]) => n >= a && n <= b);
+// returns {kind:'basic'|'free'|'none', schools:[], note:'', plan:''}
+function zoneRule(dist, v, nb){
+  if (dist === '永和區'){
+    if (ZR.yhBasic.includes(v)) return {kind:'basic', schools:['永和國中','福和國中'], note:'依身分證字號尾數：單號→永和國中；雙號或 0→福和國中'};
+    if (['安和','雙和'].includes(v)) return {kind:'free', schools:['永和國中','福和國中','漳和國中']};
+    if (['保平','水源','協和','和平','前溪'].includes(v)) return {kind:'free', schools:['永平高中國中部','永和國中','福和國中','漳和國中']};
+    return {kind:'none'};
+  }
+  if (dist === '中和區'){
+    if (ZR.zhBasic.includes(v)){
+      const r = {kind:'basic', schools:['中和國中']};
+      if (ZR.zhPlan.includes(v)){
+        if (v !== '秀景' || nb === null) r.plan = v === '秀景' ? '秀景里只有第 2-24、26-34、36-43 鄰適用，請確認鄰別' : 'ok';
+        else if (inRanges(nb, [[2,24],[26,34],[36,43]])) r.plan = 'ok';
+        else r.plan = `秀景里第 ${nb} 鄰不在適用範圍（僅 2-24、26-34、36-43 鄰）`;
+      }
+      return r;
+    }
+    if (['中興','和興','復興'].includes(v)) return {kind:'free', schools:['錦和高中國中部','中和國中']};
+    if (v === '景安') return {kind:'free', schools:['中和國中','漳和國中']};
+    if (v === '新南') return {kind:'free', schools:['錦和高中國中部','漳和國中']};
+    if (ZR.zgBasic.includes(v)){
+      if (v === '中原'){
+        if (nb === null) return {kind:'basic', schools:['漳和國中'], note:'中原里只有第 1-4、15-17、21-24 鄰屬漳和國中學區，請確認鄰別'};
+        if (!inRanges(nb, [[1,4],[15,17],[21,24]])) return {kind:'none', note:`中原里第 ${nb} 鄰不屬漳和國中學區（僅 1-4、15-17、21-24 鄰）`};
+      }
+      const r = {kind:'basic', schools:['漳和國中']};
+      if (v === '中安') r.plan = 'ok';
+      return r;
+    }
+    return {kind:'none'};
+  }
+  return {kind:'none'};
+}
+function zoneHTML(dist, v, nb){
+  const r = zoneRule(dist, v, nb);
+  const badge = s => `<span class="badge" style="font-size:.9rem;padding:3px 10px;${s === '福和國中' ? 'background:var(--accent);color:#fff' : ''}">${s}</span>`;
+  let h = '';
+  if (r.kind === 'basic') h += `<div style="margin-top:6px"><b>基本學區：</b>${r.schools.map(badge).join(' ')}</div>`;
+  else if (r.kind === 'free') h += `<div style="margin-top:6px"><b>自由學區：</b>${r.schools.map(badge).join(' ')}</div><div class="hint">可在以上學校中選擇</div>`;
+  else h += `<div class="note amber">不在福和國中學區表的範圍內（屬其他國中學區），請查閱教育局國中學區一覽表。${r.note ? '<br>' + esc(r.note) : ''}</div>`;
+  if (r.kind !== 'none' && r.note) h += `<div class="hint">📝 ${esc(r.note)}</div>`;
+  if (r.plan === 'ok') h += `<div class="note blue">💡 入學方案：永和區學生完成報到後，若永和、福和國中尚有缺額，可選擇入學永和國中或福和國中（僅適用新生）。</div>`;
+  else if (r.plan) h += `<div class="note amber">💡 ${esc(r.plan)}</div>`;
+  return h;
+}
+
+function zoneLookup(raw){
+  let s = normAddr(raw).replace(/^新北市|^臺北縣/, '');
+  const res = {dists: []};
+  // direct 里 input: "秀景里5鄰" / "永和區福和里"
+  const mv = s.match(/^(?:(永和|中和)[區市])?([一-鿿]{1,3})里(?:(\d+)鄰)?$/);
+  if (mv){
+    const v = mv[2], nb = mv[3] ? +mv[3] : null;
+    const dists = (mv[1] ? [mv[1] + '區'] : ['永和區','中和區']).filter(d => VIL.v.includes(v) && hasVillage(d, v));
+    return {direct: true, v, nb, dists};
+  }
+  let dist = null;
+  const md = s.match(/^(永和|中和)[區市]/);
+  if (md){ dist = md[1] + '區'; s = s.slice(md[0].length); }
+  const tries = dist ? [dist] : ['永和區','中和區'];
+  const found = [];
+  for (const d of tries){
+    const road = VIL.d[d]._roads.find(r => s.includes(r));
+    if (road) found.push({dist: d, road, rest: s.slice(s.indexOf(road) + road.length)});
+  }
+  return {found, noDist: !dist};
+}
+const _hasV = {};
+function hasVillage(dist, v){
+  const k = dist + v;
+  if (!(k in _hasV)) _hasV[k] = Object.entries(VIL.d[dist]).some(([k, L]) => k !== '_roads' && L.some(e => e.vs.some(x => x[0] === v)));
+  return _hasV[k];
+}
+function locate(dist, road, rest){
+  const P = re => { const m = rest.match(re); return m ? (m[1] + (m[2] || m[3] ? '-' + (m[2] || m[3]) : '')) : ''; };
+  const lane = P(/(\d+)(?:之(\d+)|-(\d+))?巷/), alley = P(/(\d+)(?:之(\d+)|-(\d+))?弄/);
+  const mn = rest.match(/(\d+)(?:之(\d+)|-(\d+))?號(?:之(\d+))?/) || rest.match(/(?:^|巷|弄)(\d+)(?:之(\d+)|-(\d+))?$/);
+  const num = mn ? {n: +mn[1], s: +(mn[2] || mn[3] || mn[4] || 0)} : null;
+  const key = `${road}|${lane}|${alley}`;
+  const list = VIL.d[dist][key];
+  const label = road + (lane ? lane.replace('-', '之') + '巷' : '') + (alley ? alley.replace('-', '之') + '弄' : '');
+  if (!list) return {status: 'nokey', label};
+  const vills = [...new Set(list.flatMap(e => e.vs.map(x => x[0])))];
+  if (!num){
+    if (vills.length === 1){
+      const nbs = [...new Set(list.flatMap(e => e.vs.map(x => x[1])))].sort((a, b) => a - b);
+      return {status: 'whole', label, vs: [[vills[0], nbs.length === 1 ? nbs[0] : null]], nbs};
+    }
+    return {status: 'neednum', label, vills, list};
+  }
+  let e = list.find(x => x.n === num.n && x.s === num.s) || (num.s ? list.find(x => x.n === num.n && x.s === 0) : null);
+  if (e) return {status: 'exact', label, num, vs: e.vs};
+  // estimate from nearest same-parity numbers
+  const same = list.filter(x => x.n % 2 === num.n % 2 && x.s === 0);
+  const lo = same.filter(x => x.n < num.n).pop(), hi = same.find(x => x.n > num.n);
+  const vl = lo ? lo.vs.map(x => x[0]) : [], vh = hi ? hi.vs.map(x => x[0]) : [];
+  const common = vl.filter(x => vh.includes(x));
+  if (common.length === 1 || (!lo || !hi) && (vl.length || vh.length) && new Set([...vl, ...vh]).size === 1){
+    const v = common[0] || vl[0] || vh[0];
+    return {status: 'est', label, num, vs: [[v, null]], near: [lo, hi].filter(Boolean)};
+  }
+  return {status: 'nomatch', label, num, near: [lo, hi].filter(Boolean)};
+}
+function renderZone(){
+  const raw = $('zq').value.trim(), box = $('zResult');
+  if (!raw){ box.hidden = true; return; }
+  if (!VIL){ loadZone(); return; }
+  box.hidden = false;
+  const q = zoneLookup(raw);
+  let h = '';
+  if (q.direct){
+    if (!q.dists.length){ box.innerHTML = `<div class="note red">🤔 永和區、中和區都找不到「${esc(q.v)}里」</div>`; return; }
+    for (const d of q.dists){
+      h += `<div style="margin-bottom:14px"><div style="font-size:1.4rem;font-weight:700">${d} ${esc(q.v)}里${q.nb ? ' ' + q.nb + '鄰' : ''}</div>${zoneHTML(d, q.v, q.nb)}</div>`;
+    }
+    if (q.dists.length > 1) h = `<div class="note amber" style="margin:0 0 12px">⚠️ 永和區、中和區都有「${esc(q.v)}里」，學區不同，請確認是哪一區。</div>` + h;
+    box.innerHTML = h; return;
+  }
+  if (!q.found.length){ box.innerHTML = `<div class="note red">🤔 在永和區、中和區找不到這條路。請確認地址，或直接輸入里別（例如「福和里」）。</div>`; return; }
+  q.found.forEach(f => f.L = locate(f.dist, f.road, f.rest));
+  const okSet = q.found.filter(f => ['exact','est','whole','neednum'].includes(f.L.status));
+  if (okSet.length) q.found = okSet;
+  if (q.found.length > 1) h += `<div class="note amber" style="margin:0 0 12px">⚠️ 永和區、中和區都有「${esc(q.found[0].road)}」，地址沒寫行政區，兩邊結果都列出來，請確認是哪一區。</div>`;
+  for (const f of q.found){
+    const L = f.L;
+    h += `<div style="margin-bottom:16px">`;
+    const head = (v, nbTxt) => `<div style="font-size:1.4rem;font-weight:700">${f.dist} ${esc(v)}里 ${nbTxt}</div>`;
+    if (L.status === 'exact' || L.status === 'est' || L.status === 'whole'){
+      const vs = [...new Set(L.vs.map(x => x[0]))];
+      for (const v of vs){
+        const nbs = L.status === 'whole' ? L.nbs : L.vs.filter(x => x[0] === v).map(x => x[1]).filter(x => x !== null);
+        const nbTxt = nbs.length === 1 ? nbs[0] + ' 鄰' : nbs.length ? `<span style="font-size:1rem;font-weight:500">（${nbs.join('、')} 鄰${L.status === 'exact' ? '，依樓層不同' : ''}）</span>` : '';
+        h += head(v, nbTxt);
+        h += `<div class="hint" style="margin-top:0">${esc(f.dist + L.label + (L.num ? L.num.n + (L.num.s ? '之' + L.num.s : '') + '號' : ''))}</div>`;
+        if (L.status === 'est') h += `<div class="note amber">📍 門牌資料沒有這個號碼，依照附近門牌（${L.near.map(x => x.n + '號').join('、')}）推估為${esc(v)}里，鄰別請再確認。</div>`;
+        if (L.status === 'whole' && !L.num) h += `<div class="hint">這${L.label.includes('巷') ? '條巷子' : '條路'}全部都在${esc(v)}里。</div>`;
+        const outs = (nbs.length ? nbs : [null]).map(nb => zoneHTML(f.dist, v, nb));
+        h += [...new Set(outs)].length === 1 ? outs[0] : nbs.map((nb, i) => `<div style="margin-top:8px"><b>${nb} 鄰：</b>${outs[i]}</div>`).join('');
+      }
+    } else if (L.status === 'neednum'){
+      h += `<div style="font-size:1.2rem;font-weight:700">${f.dist} ${esc(L.label)}</div><div class="note amber">這${L.label.includes('巷') ? '條巷子' : '條路'}跨了 ${L.vills.length} 個里（${L.vills.map(v => esc(v) + '里').join('、')}），請補上門牌號碼。</div>`;
+    } else if (L.status === 'nokey'){
+      h += `<div style="font-size:1.2rem;font-weight:700">${f.dist} ${esc(L.label)}</div><div class="note red">門牌資料裡沒有這個巷弄，請確認地址是否正確。</div>`;
+    } else {
+      h += `<div style="font-size:1.2rem;font-weight:700">${f.dist} ${esc(L.label)}${L.num ? L.num.n + '號' : ''}</div><div class="note red">門牌資料裡沒有這個號碼，附近門牌分屬不同的里，無法推估。${L.near.length ? '附近：' + L.near.map(x => x.n + '號 ' + [...new Set(x.vs.map(y => y[0] + '里'))].join('/')).join('；') : ''}</div>`;
+    }
+    h += `</div>`;
+  }
+  box.innerHTML = h;
+}
+let tZone;
+$('zq').addEventListener('input', () => { clearTimeout(tZone); tZone = setTimeout(renderZone, 150); });
+
 // --- full query: returns {status, zip, addr, a, L, note} ---
 function looksLikeSchool(s){ return /(國小|國中|高中|國民中學|國民小學|高級中學|中等學校|學校|中學|小學|高工|高商|高職|工商|家商|商工|高農|女中|工家)$/.test(s.replace(/[\s　]/g, '')); }
 function query(raw){
@@ -688,7 +893,9 @@ document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
   $('pSingle').hidden = t.dataset.tab !== 'single';
   $('pSchool').hidden = t.dataset.tab !== 'school';
   $('pBatch').hidden = t.dataset.tab !== 'batch';
+  $('pZone').hidden = t.dataset.tab !== 'zone';
   if (t.dataset.tab === 'school') $('sq').focus();
+  if (t.dataset.tab === 'zone'){ loadZone(); $('zq').focus(); }
 });
 
 Promise.all([fetch('data.json').then(r => r.json()), fetch('schools.json').then(r => r.json())]).then(([D, S]) => {
@@ -700,7 +907,7 @@ Promise.all([fetch('data.json').then(r => r.json()), fetch('schools.json').then(
   try { const c = localStorage.getItem('zip33_city'); if (c && cities.includes(c)){ $('fCity').value = c; sCity = c; } } catch(e){}
   $('loading').hidden = true;
   const tab = document.querySelector('.tab.on').dataset.tab;
-  $('pSingle').hidden = tab !== 'single'; $('pSchool').hidden = tab !== 'school'; $('pBatch').hidden = tab !== 'batch';
+  $('pSingle').hidden = tab !== 'single'; $('pSchool').hidden = tab !== 'school'; $('pBatch').hidden = tab !== 'batch'; $('pZone').hidden = tab !== 'zone';
   drawRecent();
   $('q').focus();
   if ($('q').value) renderSingle();
